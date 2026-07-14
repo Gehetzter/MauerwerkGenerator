@@ -197,6 +197,7 @@
     <div class="actions">
       <button id="calcBtn" type="button">Verband berechnen</button>
       <button id="downloadAllBtn" type="button">Alle SVG herunterladen</button>
+      <button id="printAllBtn" type="button">Drucken</button>
       <span class="status" id="status">Bereit.</span>
     </div>
 
@@ -242,7 +243,8 @@
         error: byId("error"),
         svgLayers: byId("svgLayers"),
         cutList: byId("cutList"),
-        downloadAllBtn: byId("downloadAllBtn")
+        downloadAllBtn: byId("downloadAllBtn"),
+        printAllBtn: byId("printAllBtn")
       };
 
       let lastRunInput = null;
@@ -305,6 +307,93 @@
         });
 
         ui.status.textContent = `${svgs.length} SVG-Dateien heruntergeladen.`;
+      }
+
+      function printAllSvgs() {
+        ui.error.textContent = "";
+        const svgs = ui.svgLayers.querySelectorAll("svg");
+        if (!svgs.length) {
+          ui.error.textContent = "Keine SVG-Ausgabe vorhanden. Bitte zuerst berechnen.";
+          return;
+        }
+
+        const serializer = new XMLSerializer();
+        const pages = [];
+
+        svgs.forEach((svg) => {
+          const cloned = svg.cloneNode(true);
+          if (!cloned.getAttribute("xmlns")) {
+            cloned.setAttribute("xmlns", NS);
+          }
+          pages.push(serializer.serializeToString(cloned));
+        });
+
+        const html = `<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Druckansicht Mauerwerk</title>
+  <style>
+    @page { margin: 8mm; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; }
+    .print-page {
+      page-break-after: always;
+      break-after: page;
+      min-height: calc(100vh - 16mm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4mm;
+    }
+    .print-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .print-page svg {
+      width: 100%;
+      max-height: 96vh;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  ${pages.map((svgMarkup) => `<section class="print-page">${svgMarkup}</section>`).join("")}
+</body>
+</html>`;
+
+        const oldFrame = byId("printFrame");
+        if (oldFrame) oldFrame.remove();
+
+        const frame = document.createElement("iframe");
+        frame.id = "printFrame";
+        frame.style.position = "fixed";
+        frame.style.right = "0";
+        frame.style.bottom = "0";
+        frame.style.width = "0";
+        frame.style.height = "0";
+        frame.style.border = "0";
+        frame.setAttribute("aria-hidden", "true");
+        document.body.appendChild(frame);
+
+        frame.onload = function () {
+          const w = frame.contentWindow;
+          if (!w) {
+            ui.error.textContent = "Drucken fehlgeschlagen.";
+            return;
+          }
+          w.focus();
+          w.print();
+          setTimeout(() => frame.remove(), 1000);
+        };
+
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        doc.open();
+        doc.write(html);
+        doc.close();
+
+        ui.status.textContent = `${svgs.length} SVG-Seiten an Druckdialog gesendet.`;
       }
 
       function fmtCm(mm) {
@@ -1282,6 +1371,7 @@
 
       byId("calcBtn").addEventListener("click", run);
       ui.downloadAllBtn.addEventListener("click", downloadAllSvgs);
+      ui.printAllBtn.addEventListener("click", printAllSvgs);
       run();
     })();
   </script>
