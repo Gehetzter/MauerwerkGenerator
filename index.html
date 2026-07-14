@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mauerwerk-Eckverband Planer</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --panel: #fffdf8;
+      --ink: #222;
+      --muted: #6b6b6b;
+      --line: #c9c3b6;
+      --accent: #8f3d2e;
+      --whole: #dedede;
+      --cut: #d9534f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 10%, #ffffff 0%, transparent 35%),
+        radial-gradient(circle at 85% 20%, #f0ece2 0%, transparent 32%),
+        linear-gradient(180deg, #f8f6f2 0%, var(--bg) 100%);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(1.5rem, 2.2vw, 2.2rem);
+      letter-spacing: 0.02em;
+    }
+
+    .sub {
+      margin: 0 0 22px;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.95rem;
+    }
+
+    input {
+      border: 1px solid #b8b2a4;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+
+    .actions {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { filter: brightness(1.05); }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .out {
+      margin-top: 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .card h2 {
+      margin: 6px 4px 10px;
+      font-size: 1.05rem;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid #d7d2c6;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .legend {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+      margin-right: 4px;
+      border: 1px solid #111;
+      vertical-align: middle;
+    }
+
+    .whole { background: var(--whole); }
+    .cut { background: var(--cut); }
+
+    .error {
+      margin-top: 10px;
+      color: #a61e1e;
+      font-weight: 600;
+    }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Mauerwerk-Eckverband Planer</h1>
+    <p class="sub">Rechteckiger Grundriss mit Tor und Tür, lokal berechnet und als SVG-Draufsicht dargestellt.</p>
+
+    <section class="grid" aria-label="Eingabeparameter">
+      <label>Gebäudebreite (m)
+        <input id="buildingWidthM" type="number" step="0.01" value="7" min="1" />
+      </label>
+      <label>Gebäudelänge (m)
+        <input id="buildingLengthM" type="number" step="0.01" value="9" min="1" />
+      </label>
+      <label>Torbreite (m)
+        <input id="gateWidthM" type="number" step="0.01" value="3.5" min="0" />
+      </label>
+      <label>Türbreite (m)
+        <input id="doorWidthM" type="number" step="0.01" value="1" min="0" />
+      </label>
+      <label>Abstand Tür zu Tor (cm)
+        <input id="doorGateGapCm" type="number" step="0.1" value="0" min="0" />
+      </label>
+      <label>Steinlänge (cm)
+        <input id="stoneLengthCm" type="number" step="0.1" value="36" min="1" />
+      </label>
+      <label>Steinbreite (cm)
+        <input id="stoneWidthCm" type="number" step="0.1" value="24" min="1" />
+      </label>
+      <label>Anzahl Reihen
+        <input id="rowCount" type="number" step="1" value="4" min="1" />
+      </label>
+      <label>Mörtelfugenbreite (mm)
+        <input id="jointWidthMm" type="number" step="0.1" value="0" min="0" />
+      </label>
+      <label>Minimale Schnittlänge (cm)
+        <input id="minCutCm" type="number" step="0.1" value="9" min="1" />
+      </label>
+    </section>
+
+    <div class="actions">
+      <button id="calcBtn" type="button">Verband berechnen</button>
+      <button id="downloadAllBtn" type="button">Alle SVG herunterladen</button>
+      <span class="status" id="status">Bereit.</span>
+    </div>
+
+    <div id="error" class="error" role="alert" aria-live="polite"></div>
+
+    <section class="out" id="output">
+      <div id="svgLayers"></div>
+      <div class="legend">
+        <span><i class="dot whole"></i>Ganze Steine</span>
+        <span><i class="dot cut"></i>Schnittsteine</span>
+      </div>
+      <article class="card">
+        <h2>Schnittsteinliste</h2>
+        <div id="cutList"></div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const NS = "http://www.w3.org/2000/svg";
+      const MAX_MORTAR_FILL_MM = 90;
+
+      const byId = (id) => document.getElementById(id);
+      const mmPerM = 1000;
+      const mmPerCm = 10;
+
+      const fields = {
+        buildingWidthM: byId("buildingWidthM"),
+        buildingLengthM: byId("buildingLengthM"),
+        gateWidthM: byId("gateWidthM"),
+        doorWidthM: byId("doorWidthM"),
+        doorGateGapCm: byId("doorGateGapCm"),
+        stoneLengthCm: byId("stoneLengthCm"),
+        stoneWidthCm: byId("stoneWidthCm"),
+        rowCount: byId("rowCount"),
+        jointWidthMm: byId("jointWidthMm"),
+        minCutCm: byId("minCutCm")
+      };
+
+      const ui = {
+        status: byId("status"),
+        error: byId("error"),
+        svgLayers: byId("svgLayers"),
+        cutList: byId("cutList"),
+        downloadAllBtn: byId("downloadAllBtn")
+      };
+
+      let lastRunInput = null;
+
+      function fileNum(value, decimals) {
+        return Number(value)
+          .toFixed(decimals)
+          .replace(/\.0+$/, "")
+          .replace(/(\.\d*?)0+$/, "$1");
+      }
+
+      function parameterRowsFromInput(input) {
+        return [
+          { label: "Gebäudebreite", value: `${fileNum(input.buildingWidth / mmPerM, 2)} m` },
+          { label: "Gebäudelänge", value: `${fileNum(input.buildingLength / mmPerM, 2)} m` },
+          { label: "Torbreite", value: `${fileNum(input.gateWidth / mmPerM, 2)} m` },
+          { label: "Türbreite", value: `${fileNum(input.doorWidth / mmPerM, 2)} m` },
+          { label: "Abstand Tür-Tor", value: `${fileNum(input.doorGateGap / mmPerCm, 1)} cm` },
+          { label: "Steinlänge", value: `${fileNum(input.stoneLength / mmPerCm, 1)} cm` },
+          { label: "Steinbreite", value: `${fileNum(input.stoneWidth / mmPerCm, 1)} cm` },
+          { label: "Anzahl Reihen", value: String(input.rowCount) },
+          { label: "Fugenbreite", value: `${fileNum(input.joint, 1)} mm` },
+          { label: "Min. Schnitt", value: `${fileNum(input.minCut / mmPerCm, 1)} cm` }
+        ];
+      }
+
+      function downloadAllSvgs() {
+        ui.error.textContent = "";
+        const svgs = ui.svgLayers.querySelectorAll("svg");
+        if (!svgs.length) {
+          ui.error.textContent = "Keine SVG-Ausgabe vorhanden. Bitte zuerst berechnen.";
+          return;
+        }
+        if (!lastRunInput) {
+          ui.error.textContent = "Keine Berechnungsparameter verfügbar. Bitte erneut berechnen.";
+          return;
+        }
+
+        const serializer = new XMLSerializer();
+
+        svgs.forEach((svg, idx) => {
+          const cloned = svg.cloneNode(true);
+          if (!cloned.getAttribute("xmlns")) {
+            cloned.setAttribute("xmlns", NS);
+          }
+
+          const data = serializer.serializeToString(cloned);
+          const blob = new Blob([data], { type: "image/svg+xml;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+
+          const a = document.createElement("a");
+          const rowNo = idx + 1;
+          a.href = url;
+          a.download = `Mauerwerk_Reihe${rowNo}.svg`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+
+          URL.revokeObjectURL(url);
+        });
+
+        ui.status.textContent = `${svgs.length} SVG-Dateien heruntergeladen.`;
+      }
+
+      function fmtCm(mm) {
+        return (mm / 10).toFixed(mm % 10 === 0 ? 0 : 1).replace(".", ",") + " cm";
+      }
+
+      function readInput() {
+        const data = {
+          buildingWidth: Number(fields.buildingWidthM.value) * mmPerM,
+          buildingLength: Number(fields.buildingLengthM.value) * mmPerM,
+          gateWidth: Number(fields.gateWidthM.value) * mmPerM,
+          doorWidth: Number(fields.doorWidthM.value) * mmPerM,
+          doorGateGap: Number(fields.doorGateGapCm.value) * mmPerCm,
+          stoneLength: Number(fields.stoneLengthCm.value) * mmPerCm,
+          stoneWidth: Number(fields.stoneWidthCm.value) * mmPerCm,
+          rowCount: Math.floor(Number(fields.rowCount.value)),
+          joint: Number(fields.jointWidthMm.value),
+          minCut: Number(fields.minCutCm.value) * mmPerCm
+        };
+
+        if (Object.values(data).some((v) => !Number.isFinite(v) || v < 0)) {
+          throw new Error("Bitte nur gültige, positive Zahlen eingeben.");
+        }
+        if (data.buildingWidth <= 0 || data.buildingLength <= 0) {
+          throw new Error("Gebäudeabmessungen müssen größer als 0 sein.");
+        }
+        if (data.stoneLength <= 0 || data.stoneWidth <= 0) {
+          throw new Error("Steinabmessungen müssen größer als 0 sein.");
+        }
+        if (!Number.isInteger(data.rowCount) || data.rowCount <= 0) {
+          throw new Error("Die Anzahl der Reihen muss eine ganze Zahl größer als 0 sein.");
+        }
+        if (data.gateWidth >= data.buildingWidth) {
+          throw new Error("Die Torbreite ist zu groß für die Gebäudebreite.");
+        }
+
+        const leftSegment = (data.buildingWidth - data.gateWidth) / 2;
+        if (data.doorWidth > 0 && (data.doorGateGap + data.doorWidth > leftSegment)) {
+          throw new Error("Türbreite plus Abstand zum Tor passt nicht in das linke Wandstück neben dem Tor.");
+        }
+
+        return data;
+      }
+
+      function buildOpenings(input) {
+        const bw = input.buildingWidth;
+        const gateStart = (bw - input.gateWidth) / 2;
+        const gateEnd = gateStart + input.gateWidth;
+
+        const doorEnd = gateStart - input.doorGateGap;
+        const doorStart = doorEnd - input.doorWidth;
+
+        return {
+          front: [
+            [gateStart, gateEnd],
+            [doorStart, doorEnd]
+          ],
+          right: [],
+          back: [],
+          left: []
+        };
+      }
+
+      function openingSegments(length, openingRanges) {
+        if (!openingRanges.length) return [[0, length]];
+
+        const sorted = openingRanges
+          .map(([a, b]) => [Math.max(0, a), Math.min(length, b)])
+          .filter(([a, b]) => b > a)
+          .sort((x, y) => x[0] - y[0]);
+
+        const merged = [];
+        for (const seg of sorted) {
+          if (!merged.length || seg[0] > merged[merged.length - 1][1]) {
+            merged.push(seg.slice());
+          } else {
+            merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], seg[1]);
+          }
+        }
+
+        const result = [];
+        let pos = 0;
+        for (const [a, b] of merged) {
+          if (a > pos) result.push([pos, a]);
+          pos = Math.max(pos, b);
+        }
+        if (pos < length) result.push([pos, length]);
+        return result;
+      }
+
+      function scorePattern(lengths, stoneLen, cutPrefMap) {
+        const eps = 0.5;
+        const cuts = lengths.filter((v) => Math.abs(v - stoneLen) > 0.1);
+        if (!cuts.length) return { score: 0, cuts };
+
+        let adjacentCutPairs = 0;
+        for (let i = 0; i < lengths.length - 1; i += 1) {
+          const leftCut = Math.abs(lengths[i] - stoneLen) > eps;
+          const rightCut = Math.abs(lengths[i + 1] - stoneLen) > eps;
+          if (leftCut && rightCut) adjacentCutPairs += 1;
+        }
+
+        const rounded = cuts.map((c) => Math.round(c));
+        const unique = new Set(rounded).size;
+        let score = cuts.length * 1000 + unique * 10 + adjacentCutPairs * 5000;
+
+        // If a cut leaves more than half as leftover, prefer solutions that also use that leftover size.
+        const count = new Map();
+        for (const c of rounded) count.set(c, (count.get(c) || 0) + 1);
+        let unmatchedLargeLeftovers = 0;
+        for (const c of rounded) {
+          const remainder = Math.round(stoneLen - c);
+          if (remainder > stoneLen / 2 + eps) {
+            const partner = count.get(remainder) || 0;
+            if (partner <= 0) unmatchedLargeLeftovers += 1;
+          }
+        }
+        score += unmatchedLargeLeftovers * 8000;
+
+        for (const c of rounded) {
+          if (cutPrefMap.has(c)) score -= 2;
+        }
+
+        return { score, cuts };
+      }
+
+      function mergeAdjacentCutsWithMortar(lengths, stoneLen, joint, minCut, maxMortarFill, eps) {
+        if (lengths.length < 2) {
+          return { lengths: lengths.slice(), extraAfter: new Array(lengths.length).fill(0) };
+        }
+
+        const outLengths = [];
+        const outExtraAfter = [];
+        let i = 0;
+
+        while (i < lengths.length) {
+          if (i < lengths.length - 1) {
+            const a = lengths[i];
+            const b = lengths[i + 1];
+            const aCut = Math.abs(a - stoneLen) > eps;
+            const bCut = Math.abs(b - stoneLen) > eps;
+            const combined = a + b + joint;
+            const extraMortar = combined - stoneLen;
+
+            if (
+              aCut &&
+              bCut &&
+              a >= minCut - eps &&
+              b >= minCut - eps &&
+              combined >= stoneLen - eps &&
+              extraMortar >= -eps &&
+              extraMortar <= maxMortarFill + eps
+            ) {
+              outLengths.push(stoneLen);
+              outExtraAfter.push(Math.max(0, extraMortar));
+              i += 2;
+              continue;
+            }
+          }
+
+          outLengths.push(lengths[i]);
+          outExtraAfter.push(0);
+          i += 1;
+        }
+
+        return { lengths: outLengths, extraAfter: outExtraAfter };
+      }
+
+      function validCover(lengths, segmentLen, joint, extraAfter) {
+        const extras = (extraAfter || []).reduce((sum, v) => sum + v, 0);
+        const total = lengths.reduce((sum, v) => sum + v, 0) + Math.max(0, lengths.length - 1) * joint + extras;
+        return Math.abs(total - segmentLen) <= 0.5;
+      }
+
+      function solveSegment(segmentLen, stoneLen, joint, minCut, cutPrefMap, options) {
+        const eps = 0.5;
+        const opts = options || {};
+        const requireFullStart = !!opts.requireFullStart;
+        const requireFullEnd = !!opts.requireFullEnd;
+        if (segmentLen <= eps) return { stones: [], cuts: [], ok: true };
+        if (segmentLen < minCut - eps) return { stones: [], cuts: [], ok: true };
+
+        const minStones = Math.max(1, Math.ceil((segmentLen + joint) / (stoneLen + joint)));
+        const maxStones = Math.max(minStones, Math.floor((segmentLen + joint) / (minCut + joint)));
+        let best = null;
+
+        function buildSpreadOrder(indices, center) {
+          const remaining = indices.slice();
+          const picked = [];
+
+          while (remaining.length) {
+            let bestPos = 0;
+            let bestMinDist = -1;
+            let bestCenterDist = Infinity;
+
+            for (let i = 0; i < remaining.length; i += 1) {
+              const idx = remaining[i];
+              const centerDist = Math.abs(idx - center);
+
+              let minDistToPicked = Infinity;
+              if (!picked.length) {
+                minDistToPicked = Infinity;
+              } else {
+                for (const p of picked) {
+                  minDistToPicked = Math.min(minDistToPicked, Math.abs(idx - p));
+                }
+              }
+
+              if (
+                minDistToPicked > bestMinDist ||
+                (minDistToPicked === bestMinDist && centerDist < bestCenterDist)
+              ) {
+                bestPos = i;
+                bestMinDist = minDistToPicked;
+                bestCenterDist = centerDist;
+              }
+            }
+
+            picked.push(remaining[bestPos]);
+            remaining.splice(bestPos, 1);
+          }
+
+          return picked;
+        }
+
+        function buildNonAdjacentFirstOrder(indices, center) {
+          const sorted = indices.slice().sort((a, b) => {
+            const da = Math.abs(a - center);
+            const db = Math.abs(b - center);
+            if (da !== db) return da - db;
+            return a - b;
+          });
+
+          const chosen = [];
+          const rest = [];
+
+          for (const idx of sorted) {
+            const adjacent = chosen.some((c) => Math.abs(c - idx) === 1);
+            if (!adjacent) {
+              chosen.push(idx);
+            } else {
+              rest.push(idx);
+            }
+          }
+
+          return chosen.concat(rest);
+        }
+
+        function applyDeficitToOrder(base, order, deficit, cap) {
+          const out = base.slice();
+          let remaining = deficit;
+
+          for (let i = 0; i < order.length && remaining > eps; i += 1) {
+            const idx = order[i];
+            const reduce = Math.min(cap, remaining);
+            out[idx] = stoneLen - reduce;
+            remaining -= reduce;
+          }
+
+          if (remaining > eps) return null;
+          return out;
+        }
+
+        function buildForStoneCount(n) {
+          const netTarget = segmentLen - (n - 1) * joint;
+          if (netTarget < n * minCut - eps || netTarget > n * stoneLen + eps) return null;
+
+          if (n === 1 && (requireFullStart || requireFullEnd)) {
+            if (Math.abs(netTarget - stoneLen) > eps) return null;
+            return [stoneLen];
+          }
+
+          const locked = new Set();
+          if (requireFullStart) locked.add(0);
+          if (requireFullEnd) locked.add(n - 1);
+
+          let deficit = n * stoneLen - netTarget;
+          if (deficit < -eps) return null;
+          if (deficit < 0) deficit = 0;
+
+          const cap = stoneLen - minCut;
+          const freeCount = n - locked.size;
+          if (deficit - freeCount * cap > eps) return null;
+
+          const base = new Array(n).fill(stoneLen);
+
+          const freeIndices = [];
+          for (let i = 0; i < n; i += 1) {
+            if (!locked.has(i)) freeIndices.push(i);
+          }
+
+          const centerOrder = freeIndices.slice().sort((a, b) => {
+            const ca = Math.abs(a - (n - 1) / 2);
+            const cb = Math.abs(b - (n - 1) / 2);
+            return ca - cb;
+          });
+          const spreadOrder = buildSpreadOrder(freeIndices, (n - 1) / 2);
+          const nonAdjacentFirstOrder = buildNonAdjacentFirstOrder(freeIndices, (n - 1) / 2);
+
+          const candidateOrders = [nonAdjacentFirstOrder, spreadOrder, centerOrder];
+          let bestLocal = null;
+
+          for (const order of candidateOrders) {
+            const attempt = applyDeficitToOrder(base, order, deficit, cap);
+            if (!attempt) continue;
+
+            const merged = mergeAdjacentCutsWithMortar(
+              attempt,
+              stoneLen,
+              joint,
+              minCut,
+              MAX_MORTAR_FILL_MM,
+              eps
+            );
+            const optimized = merged.lengths;
+            const extraAfter = merged.extraAfter;
+
+            if (requireFullStart && Math.abs(optimized[0] - stoneLen) > eps) continue;
+            if (requireFullEnd && Math.abs(optimized[optimized.length - 1] - stoneLen) > eps) continue;
+            if (!validCover(optimized, segmentLen, joint, extraAfter)) continue;
+            if (optimized.some((v) => v < minCut - eps || v > stoneLen + eps)) continue;
+
+            const scored = scorePattern(optimized, stoneLen, cutPrefMap);
+            if (!bestLocal || scored.score < bestLocal.score) {
+              bestLocal = { lengths: optimized, extraAfter, score: scored.score };
+            }
+          }
+
+          return bestLocal;
+        }
+
+        for (let n = minStones; n <= maxStones; n += 1) {
+          const solved = buildForStoneCount(n);
+          if (!solved) continue;
+          const scored = scorePattern(solved.lengths, stoneLen, cutPrefMap);
+          if (!best || scored.score < best.score) {
+            best = {
+              stones: solved.lengths,
+              extraAfter: solved.extraAfter,
+              cuts: scored.cuts,
+              score: scored.score
+            };
+          }
+        }
+
+        if (!best) {
+          return { stones: [], cuts: [], ok: false };
+        }
+
+        return {
+          stones: best.stones,
+          extraAfter: best.extraAfter || new Array(best.stones.length).fill(0),
+          cuts: best.cuts,
+          ok: true
+        };
+      }
+
+      function wallStartShift(row, wallName, stoneLen, stoneWid) {
+        const odd = row % 2 === 1;
+        const map = {
+          front: odd ? 0 : stoneWid,
+          right: odd ? stoneWid : 0,
+          back: odd ? 0 : stoneWid,
+          left: odd ? stoneWid : 0
+        };
+        return Math.min(map[wallName], stoneLen);
+      }
+
+      function wallInsetsForRow(row, wallName, stoneWidth) {
+        const oddRow = {
+          front: { start: 0, end: 0 },
+          right: { start: stoneWidth, end: stoneWidth },
+          back: { start: 0, end: 0 },
+          left: { start: stoneWidth, end: stoneWidth }
+        };
+
+        const evenRow = {
+          front: { start: stoneWidth, end: stoneWidth },
+          right: { start: 0, end: 0 },
+          back: { start: stoneWidth, end: stoneWidth },
+          left: { start: 0, end: 0 }
+        };
+
+        return row % 2 === 1 ? oddRow[wallName] : evenRow[wallName];
+      }
+
+      function projectOpeningsToEffectiveRun(openingRanges, startInset, endInset, wallLength) {
+        const runStart = startInset;
+        const runEnd = wallLength - endInset;
+        const projected = [];
+
+        for (const [a, b] of openingRanges) {
+          const s = Math.max(runStart, a);
+          const e = Math.min(runEnd, b);
+          if (e > s) {
+            projected.push([s - runStart, e - runStart]);
+          }
+        }
+
+        return projected;
+      }
+
+      function trimEdgeSegmentsByMinCut(segments, minCut) {
+        if (!segments.length) return segments;
+        const result = segments.slice();
+
+        if (result.length && (result[0][1] - result[0][0]) < minCut) {
+          result.shift();
+        }
+        if (result.length && (result[result.length - 1][1] - result[result.length - 1][0]) < minCut) {
+          result.pop();
+        }
+
+        return result;
+      }
+
+      function wallGeometry(name, input) {
+        const w = input.buildingWidth;
+        const l = input.buildingLength;
+        const t = input.stoneWidth;
+
+        switch (name) {
+          case "front":
+            return { x: 0, y: 0, dx: 1, dy: 0, length: w, depthNormalX: 0, depthNormalY: 1, thickness: t };
+          case "right":
+            return { x: w, y: 0, dx: 0, dy: 1, length: l, depthNormalX: -1, depthNormalY: 0, thickness: t };
+          case "back":
+            return { x: w, y: l, dx: -1, dy: 0, length: w, depthNormalX: 0, depthNormalY: -1, thickness: t };
+          case "left":
+            return { x: 0, y: l, dx: 0, dy: -1, length: l, depthNormalX: 1, depthNormalY: 0, thickness: t };
+          default:
+            throw new Error("Unbekannte Wand");
+        }
+      }
+
+      function rectFromWall(g, s0, sLen) {
+        const x0 = g.x + g.dx * s0;
+        const y0 = g.y + g.dy * s0;
+        const x1 = x0 + g.dx * sLen;
+        const y1 = y0 + g.dy * sLen;
+
+        const a = { x: x0, y: y0 };
+        const b = { x: x1, y: y1 };
+        const c = { x: x1 + g.depthNormalX * g.thickness, y: y1 + g.depthNormalY * g.thickness };
+        const d = { x: x0 + g.depthNormalX * g.thickness, y: y0 + g.depthNormalY * g.thickness };
+
+        return [a, b, c, d];
+      }
+
+      function solveRow(row, input, openings, startStoneNo, cutPrefMap) {
+        const walls = ["front", "right", "back", "left"];
+        const allStones = [];
+        const mortarGaps = [];
+        let stoneNo = startStoneNo;
+
+        for (const wallName of walls) {
+          const geom = wallGeometry(wallName, input);
+          const insets = wallInsetsForRow(row, wallName, input.stoneWidth);
+          const effectiveLen = geom.length - insets.start - insets.end;
+          if (effectiveLen <= 0) {
+            throw new Error("Die effektive Wandlänge ist <= 0. Gebäude-/Steinmaße prüfen.");
+          }
+
+          const projectedOpenings = projectOpeningsToEffectiveRun(
+            openings[wallName],
+            insets.start,
+            insets.end,
+            geom.length
+          );
+          let segments = openingSegments(effectiveLen, projectedOpenings);
+          segments = trimEdgeSegmentsByMinCut(segments, input.minCut);
+
+          for (let segIndex = 0; segIndex < segments.length; segIndex += 1) {
+            const seg = segments[segIndex];
+            const segStart = seg[0];
+            const segEnd = seg[1];
+            const segLen = seg[1] - seg[0];
+            const touchesStartCorner = Math.abs(segStart) <= 0.5;
+            const touchesEndCorner = Math.abs(segEnd - effectiveLen) <= 0.5;
+            const touchesStartOpening = segStart > 0.5;
+            const touchesEndOpening = segEnd < effectiveLen - 0.5;
+
+            if (touchesStartCorner && segLen < input.minCut - 0.5) {
+              continue;
+            }
+            if (touchesEndCorner && segLen < input.minCut - 0.5) {
+              continue;
+            }
+
+            const longEnoughForTwoFullStones = segLen >= 2 * input.stoneLength - 0.5;
+
+            // Prefer whole stones at segment boundaries (corner/opening) when the segment is long enough.
+            const preferFullStart = (touchesStartCorner || touchesStartOpening) && longEnoughForTwoFullStones;
+            const preferFullEnd = (touchesEndCorner || touchesEndOpening) && longEnoughForTwoFullStones;
+
+            // Fallback keeps former corner lock behavior if strict boundary locks cannot be solved.
+            const fallbackFullStart = touchesStartCorner && segLen >= input.stoneLength - 0.5;
+            const fallbackFullEnd = touchesEndCorner && segLen >= input.stoneLength - 0.5;
+
+            let solved = solveSegment(
+              segLen,
+              input.stoneLength,
+              input.joint,
+              input.minCut,
+              cutPrefMap,
+              {
+                requireFullStart: preferFullStart,
+                requireFullEnd: preferFullEnd
+              }
+            );
+
+            if (!solved.ok && (preferFullStart || preferFullEnd)) {
+              solved = solveSegment(
+                segLen,
+                input.stoneLength,
+                input.joint,
+                input.minCut,
+                cutPrefMap,
+                {
+                  requireFullStart: fallbackFullStart,
+                  requireFullEnd: fallbackFullEnd
+                }
+              );
+            }
+
+            if (!solved.ok) {
+              throw new Error("Keine sinnvolle Lösung für Wandsegment möglich (Mindest-Schnittlänge/Fugen prüfen).");
+            }
+
+            let pos = 0;
+            solved.stones.forEach((sLen, idx) => {
+              const currentStoneId = stoneNo;
+              const extraGap = (solved.extraAfter && solved.extraAfter[idx]) ? solved.extraAfter[idx] : 0;
+              const preExtraGap = idx > 0 ? extraGap : 0;
+              const postExtraGap = idx === 0 ? extraGap : 0;
+
+              if (preExtraGap > 0.5) {
+                pos += preExtraGap;
+              }
+
+              const stoneStart = segStart + pos;
+              const worldStart = stoneStart + insets.start;
+              const pts = rectFromWall(geom, worldStart, sLen);
+
+              const isCut = Math.abs(sLen - input.stoneLength) > 0.1;
+              if (isCut) cutPrefMap.set(Math.round(sLen), (cutPrefMap.get(Math.round(sLen)) || 0) + 1);
+
+              allStones.push({
+                id: currentStoneId,
+                row,
+                wall: wallName,
+                length: sLen,
+                isCut,
+                points: pts
+              });
+
+              stoneNo += 1;
+              const baseGap = idx < solved.stones.length - 1 ? input.joint : 0;
+
+              if (extraGap > 0.5) {
+                const placeBeforeCurrentStone = preExtraGap > 0.5;
+                const gapStart = placeBeforeCurrentStone
+                  ? (worldStart - preExtraGap)
+                  : (worldStart + sLen + baseGap);
+                mortarGaps.push({
+                  afterStoneId: placeBeforeCurrentStone ? (currentStoneId - 1) : currentStoneId,
+                  row,
+                  wall: wallName,
+                  length: extraGap,
+                  points: rectFromWall(geom, gapStart, extraGap)
+                });
+              }
+
+              pos += sLen + baseGap + postExtraGap;
+            });
+
+            const extraSum = (solved.extraAfter || []).reduce((sum, v) => sum + v, 0);
+            const covered =
+              solved.stones.reduce((sum, v) => sum + v, 0) +
+              Math.max(0, solved.stones.length - 1) * input.joint +
+              extraSum;
+            if (Math.abs(covered - segLen) > 0.5) {
+              throw new Error("Interner Längenfehler: Segmentlänge stimmt nicht.");
+            }
+          }
+        }
+
+        return { stones: allStones, mortarGaps, nextStoneNo: stoneNo };
+      }
+
+      function boundsForStones(stones) {
+        const xs = [];
+        const ys = [];
+        stones.forEach((s) => s.points.forEach((p) => { xs.push(p.x); ys.push(p.y); }));
+        const minX = Math.min.apply(null, xs);
+        const maxX = Math.max.apply(null, xs);
+        const minY = Math.min.apply(null, ys);
+        const maxY = Math.max.apply(null, ys);
+        return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY };
+      }
+
+      function createSvg(stones, title, mortarGaps, parameterRows) {
+        const allShapes = stones.concat(mortarGaps || []);
+        const b = boundsForStones(allShapes);
+        const pad = 180;
+        const vbX = b.minX - pad;
+        const vbY = b.minY - pad;
+        const vbW = b.w + pad * 2;
+        const vbH = b.h + pad * 2;
+
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", `${vbX} ${vbY} ${vbW} ${vbH}`);
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", title);
+
+        const mortarByAfterStone = new Map();
+        (mortarGaps || []).forEach((g) => {
+          if (!mortarByAfterStone.has(g.afterStoneId)) {
+            mortarByAfterStone.set(g.afterStoneId, []);
+          }
+          mortarByAfterStone.get(g.afterStoneId).push(g);
+        });
+
+        function appendMortarGap(g) {
+          const poly = document.createElementNS(NS, "polygon");
+          poly.setAttribute("points", g.points.map((p) => `${p.x},${p.y}`).join(" "));
+          poly.setAttribute("fill", "#d9534f");
+          poly.setAttribute("stroke", "#000");
+          poly.setAttribute("stroke-width", "4");
+          svg.appendChild(poly);
+
+          const cx = g.points.reduce((acc, p) => acc + p.x, 0) / g.points.length;
+          const cy = g.points.reduce((acc, p) => acc + p.y, 0) / g.points.length;
+
+          const txt = document.createElementNS(NS, "text");
+          txt.setAttribute("x", cx);
+          txt.setAttribute("y", cy + 40);
+          txt.setAttribute("text-anchor", "middle");
+          txt.setAttribute("dominant-baseline", "middle");
+          txt.setAttribute("font-size", "42");
+          txt.setAttribute("font-family", "Arial, sans-serif");
+          txt.setAttribute("fill", "#a00000");
+          txt.textContent = `Mörtel ${fmtCm(g.length)}`;
+          svg.appendChild(txt);
+        }
+
+        stones.forEach((s) => {
+          const poly = document.createElementNS(NS, "polygon");
+          poly.setAttribute("points", s.points.map((p) => `${p.x},${p.y}`).join(" "));
+          poly.setAttribute("fill", s.isCut ? "#d9534f" : "#dedede");
+          poly.setAttribute("stroke", "#000");
+          poly.setAttribute("stroke-width", "5");
+          svg.appendChild(poly);
+
+          const cx = s.points.reduce((acc, p) => acc + p.x, 0) / s.points.length;
+          const cy = s.points.reduce((acc, p) => acc + p.y, 0) / s.points.length;
+
+          const shownNo = s.displayId != null ? s.displayId : s.reusedFromDisplay;
+          if (shownNo != null) {
+            const label = document.createElementNS(NS, "text");
+            label.setAttribute("x", cx);
+            label.setAttribute("y", cy - 8);
+            label.setAttribute("text-anchor", "middle");
+            label.setAttribute("dominant-baseline", "middle");
+            label.setAttribute("font-size", "62");
+            label.setAttribute("font-family", "Arial, sans-serif");
+            label.setAttribute("fill", "#000");
+            label.textContent = String(shownNo);
+            svg.appendChild(label);
+          }
+
+          if (s.isCut) {
+            const cut = document.createElementNS(NS, "text");
+            cut.setAttribute("x", cx);
+            cut.setAttribute("y", cy + 58);
+            cut.setAttribute("text-anchor", "middle");
+            cut.setAttribute("dominant-baseline", "middle");
+            cut.setAttribute("font-size", "50");
+            cut.setAttribute("font-family", "Arial, sans-serif");
+            cut.setAttribute("fill", "#111");
+            cut.textContent = fmtCm(s.length);
+            svg.appendChild(cut);
+          }
+
+          const linkedGaps = mortarByAfterStone.get(s.id) || [];
+          linkedGaps.forEach((g) => appendMortarGap(g));
+        });
+
+        if (parameterRows && parameterRows.length) {
+          const centerX = b.minX + b.w / 2;
+          const centerY = b.minY + b.h / 2;
+          const lineHeight = 76;
+          const fontSize = 62;
+          const boxWidth = 3200;
+          const boxHeight = parameterRows.length * lineHeight + 64;
+          const boxX = centerX - boxWidth / 2;
+          const boxY = centerY - boxHeight / 2;
+          const leftColX = boxX + 90;
+          const rightColX = centerX + 260;
+
+          const bg = document.createElementNS(NS, "rect");
+          bg.setAttribute("x", String(boxX));
+          bg.setAttribute("y", String(boxY));
+          bg.setAttribute("width", String(boxWidth));
+          bg.setAttribute("height", String(boxHeight));
+          bg.setAttribute("fill", "#ffffff");
+          bg.setAttribute("fill-opacity", "0.78");
+          bg.setAttribute("stroke", "#777");
+          bg.setAttribute("stroke-width", "3");
+          svg.appendChild(bg);
+
+          const rowTitle = document.createElementNS(NS, "text");
+          rowTitle.setAttribute("x", String(centerX));
+          rowTitle.setAttribute("y", String(boxY - 16));
+          rowTitle.setAttribute("text-anchor", "middle");
+          rowTitle.setAttribute("dominant-baseline", "auto");
+          rowTitle.setAttribute("font-size", String(fontSize));
+          rowTitle.setAttribute("font-family", "Arial, sans-serif");
+          rowTitle.setAttribute("font-weight", "700");
+          rowTitle.setAttribute("fill", "#111");
+          rowTitle.textContent = title;
+          svg.appendChild(rowTitle);
+
+          parameterRows.forEach((row, idx) => {
+            const y = boxY + 54 + idx * lineHeight;
+
+            const left = document.createElementNS(NS, "text");
+            left.setAttribute("x", String(leftColX));
+            left.setAttribute("y", String(y));
+            left.setAttribute("text-anchor", "start");
+            left.setAttribute("dominant-baseline", "hanging");
+            left.setAttribute("font-size", String(fontSize));
+            left.setAttribute("font-family", "Arial, sans-serif");
+            left.setAttribute("fill", "#111");
+            left.textContent = `${row.label}:`;
+            svg.appendChild(left);
+
+            const right = document.createElementNS(NS, "text");
+            right.setAttribute("x", String(rightColX));
+            right.setAttribute("y", String(y));
+            right.setAttribute("text-anchor", "start");
+            right.setAttribute("dominant-baseline", "hanging");
+            right.setAttribute("font-size", String(fontSize));
+            right.setAttribute("font-family", "Arial, sans-serif");
+            right.setAttribute("fill", "#111");
+            right.textContent = row.value;
+            svg.appendChild(right);
+          });
+        }
+
+        return svg;
+      }
+
+      function clearOutput() {
+        ui.svgLayers.innerHTML = "";
+        ui.cutList.innerHTML = "";
+      }
+
+      function renderRowSvgs(rows, input) {
+        ui.svgLayers.innerHTML = "";
+        const parameterRows = parameterRowsFromInput(input);
+        rows.forEach((rowResult) => {
+          const card = document.createElement("article");
+          card.className = "card";
+
+          const h2 = document.createElement("h2");
+          h2.textContent = `SVG ${rowResult.row}: Reihe ${rowResult.row}`;
+          card.appendChild(h2);
+
+          const svg = createSvg(rowResult.stones, `Reihe ${rowResult.row}`, rowResult.mortarGaps, parameterRows);
+          card.appendChild(svg);
+
+          ui.svgLayers.appendChild(card);
+        });
+      }
+
+      function applyReuseNumbering(stones, cutAnalysis) {
+        const byId = new Map(stones.map((s) => [s.id, s]));
+        const cutById = new Map(cutAnalysis.cuts.map((c) => [c.id, c]));
+
+        for (const s of stones) {
+          s.reusedFrom = null;
+          s.reusedFromDisplay = null;
+          s.displayId = null;
+        }
+
+        for (const s of stones) {
+          const cut = cutById.get(s.id);
+          if (cut && cut.usedFrom != null) {
+            s.reusedFrom = cut.usedFrom;
+          }
+        }
+
+        let displayNo = 1;
+        for (const s of stones) {
+          if (s.reusedFrom == null) {
+            s.displayId = displayNo;
+            displayNo += 1;
+          }
+        }
+
+        for (const s of stones) {
+          if (s.reusedFrom != null) {
+            const source = byId.get(s.reusedFrom);
+            s.reusedFromDisplay = source && source.displayId != null ? source.displayId : null;
+          }
+        }
+
+        return displayNo - 1;
+      }
+
+      function analyzeCutReuse(stones, stoneLen) {
+        const eps = 0.5;
+        const half = stoneLen / 2;
+        const cuts = [];
+        const cutById = new Map();
+
+        const pool = [];
+
+        function pickReusable(lengthNeeded) {
+          let bestIdx = -1;
+          let bestSurplus = Infinity;
+
+          for (let i = 0; i < pool.length; i += 1) {
+            const p = pool[i];
+            if (p.length <= half + eps) continue;
+            if (p.length + eps < lengthNeeded) continue;
+            const surplus = p.length - lengthNeeded;
+            if (surplus < bestSurplus) {
+              bestSurplus = surplus;
+              bestIdx = i;
+            }
+          }
+
+          return bestIdx;
+        }
+
+        for (const s of stones) {
+          if (!s.isCut) continue;
+
+          const rec = {
+            id: s.id,
+            row: s.row,
+            wall: s.wall,
+            length: s.length,
+            remainder: stoneLen - s.length,
+            needsReuse: (stoneLen - s.length) > half + eps,
+            usedFrom: null,
+            reusedBy: []
+          };
+          cuts.push(rec);
+          cutById.set(rec.id, rec);
+
+          const poolIdx = pickReusable(s.length);
+          if (poolIdx >= 0) {
+            const sourceId = pool[poolIdx].sourceId;
+            rec.usedFrom = sourceId;
+            const source = cutById.get(sourceId);
+            if (source) source.reusedBy.push(rec.id);
+
+            pool[poolIdx].length -= s.length;
+            if (pool[poolIdx].length <= half + eps) {
+              pool.splice(poolIdx, 1);
+            }
+          } else {
+            const rem = stoneLen - s.length;
+            if (rem > half + eps) {
+              pool.push({ sourceId: rec.id, length: rem });
+            }
+          }
+        }
+
+        const violations = cuts.filter((c) => c.needsReuse && c.reusedBy.length === 0);
+        return { cuts, violations };
+      }
+
+      function renderCutList(cutAnalysis, stones) {
+        const byId = new Map(stones.map((s) => [s.id, s]));
+        if (!cutAnalysis.cuts.length) {
+          ui.cutList.textContent = "Keine Schnittsteine vorhanden.";
+          return;
+        }
+
+        const rows = cutAnalysis.cuts.map((c) => {
+          const stone = byId.get(c.id);
+          const shownNo = stone && (stone.displayId != null || stone.reusedFromDisplay != null)
+            ? String(stone.displayId != null ? stone.displayId : stone.reusedFromDisplay)
+            : "-";
+          const source = stone && stone.reusedFromDisplay != null ? `aus Rest von Stein ${stone.reusedFromDisplay}` : "nein";
+
+          let reuse = "n/a";
+          if (c.needsReuse) {
+            if (c.reusedBy && c.reusedBy.length) {
+              const shown = c.reusedBy.map((id) => {
+                const rs = byId.get(id);
+                return rs ? (rs.displayId != null ? rs.displayId : rs.reusedFromDisplay) : id;
+              }).join(", ");
+              reuse = `ja (Stein ${shown})`;
+            } else {
+              reuse = "nein";
+            }
+          }
+
+          return `
+            <tr>
+              <td>${shownNo}</td>
+              <td>${c.row}</td>
+              <td>${c.wall}</td>
+              <td>${fmtCm(c.length)}</td>
+              <td>${fmtCm(c.remainder)}</td>
+              <td>${reuse}</td>
+              <td>${source}</td>
+            </tr>
+          `;
+        }).join("");
+
+        ui.cutList.innerHTML = `
+          <div style="overflow:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
+              <thead>
+                <tr>
+                  <th style="text-align:left; border-bottom:1px solid #c9c3b6; padding:6px;">Stein</th>
+                  <th style="text-align:left; border-bottom:1px solid #c9c3b6; padding:6px;">Reihe</th>
+                  <th style="text-align:left; border-bottom:1px solid #c9c3b6; padding:6px;">Wand</th>
+                  <th style="text-align:left; border-bottom:1px solid #c9c3b6; padding:6px;">Schnitt</th>
+                  <th style="text-align:left; border-bottom:1px solid #c9c3b6; padding:6px;">Rest</th>
+                  <th style="text-align:left; border-bottom:1px solid #c9c3b6; padding:6px;">Rest verwendet</th>
+                  <th style="text-align:left; border-bottom:1px solid #c9c3b6; padding:6px;">Eigennummer</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function run() {
+        ui.error.textContent = "";
+        clearOutput();
+
+        try {
+          const input = readInput();
+          const openings = buildOpenings(input);
+
+          const cutPrefMap = new Map();
+          const rows = [];
+          let nextStoneNo = 1;
+          for (let rowNo = 1; rowNo <= input.rowCount; rowNo += 1) {
+            const solved = solveRow(rowNo, input, openings, nextStoneNo, cutPrefMap);
+            rows.push({ row: rowNo, stones: solved.stones, mortarGaps: solved.mortarGaps });
+            nextStoneNo = solved.nextStoneNo;
+          }
+
+          const allStones = rows.flatMap((r) => r.stones);
+          const cutAnalysis = analyzeCutReuse(allStones, input.stoneLength);
+          const displayCount = applyReuseNumbering(allStones, cutAnalysis);
+
+          renderRowSvgs(rows, input);
+          renderCutList(cutAnalysis, allStones);
+          lastRunInput = input;
+
+          const cuts = allStones.filter((s) => s.isCut).length;
+          if (cutAnalysis.violations.length) {
+            const ids = cutAnalysis.violations.map((v) => v.id).join(", ");
+            ui.status.textContent = `Berechnet: ${displayCount} nummerierte Steine, ${cuts} Schnittsteine. Offene Restverwendung bei Stein ${ids}.`;
+            ui.error.textContent = "Hinweis: Nicht alle Reststücke > 1/2 Stein konnten in der aktuellen Optimierung wiederverwendet werden.";
+          } else {
+            ui.status.textContent = `Berechnet: ${displayCount} nummerierte Steine, ${cuts} Schnittsteine.`;
+          }
+        } catch (err) {
+          ui.error.textContent = err && err.message ? err.message : "Unbekannter Fehler bei der Berechnung.";
+          ui.status.textContent = "Fehler in den Eingaben.";
+        }
+      }
+
+      byId("calcBtn").addEventListener("click", run);
+      ui.downloadAllBtn.addEventListener("click", downloadAllSvgs);
+      run();
+    })();
+  </script>
+</body>
+</html>
