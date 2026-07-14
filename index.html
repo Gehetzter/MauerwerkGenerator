@@ -144,6 +144,8 @@
 
     .whole { background: var(--whole); }
     .cut { background: var(--cut); }
+    .gate { background: #79cf91; }
+    .door { background: #78a9ff; }
 
     .error {
       margin-top: 10px;
@@ -208,6 +210,8 @@
       <div class="legend">
         <span><i class="dot whole"></i>Ganze Steine</span>
         <span><i class="dot cut"></i>Schnittsteine</span>
+        <span><i class="dot gate"></i>Tor</span>
+        <span><i class="dot door"></i>Tür</span>
       </div>
       <article class="card">
         <h2>Schnittsteinliste</h2>
@@ -453,8 +457,46 @@
           ],
           right: [],
           back: [],
-          left: []
+          left: [],
+          frontGate: [gateStart, gateEnd],
+          frontDoor: [doorStart, doorEnd]
         };
+      }
+
+      function openingMarkersForRow(input, openings, row) {
+        const geom = wallGeometry("front", input);
+        const insets = wallInsetsForRow(row, "front", input.stoneWidth);
+        const runStart = insets.start;
+        const runEnd = geom.length - insets.end;
+
+        function clippedRange(range) {
+          if (!range) return null;
+          const s = Math.max(runStart, range[0]);
+          const e = Math.min(runEnd, range[1]);
+          if (e <= s) return null;
+          return [s, e];
+        }
+
+        const markers = [];
+        const gate = clippedRange(openings.frontGate);
+        const door = clippedRange(openings.frontDoor);
+
+        if (gate) {
+          markers.push({
+            kind: "gate",
+            label: `Tor ${fileNum(input.gateWidth / mmPerM, 2)} m`,
+            points: rectFromWall(geom, gate[0], gate[1] - gate[0])
+          });
+        }
+        if (door && door[1] - door[0] > 0.5) {
+          markers.push({
+            kind: "door",
+            label: `Tür ${fileNum(input.doorWidth / mmPerM, 2)} m`,
+            points: rectFromWall(geom, door[0], door[1] - door[0])
+          });
+        }
+
+        return markers;
       }
 
       function openingSegments(length, openingRanges) {
@@ -995,8 +1037,9 @@
         return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY };
       }
 
-      function createSvg(stones, title, mortarGaps, parameterRows) {
-        const allShapes = stones.concat(mortarGaps || []);
+      function createSvg(stones, title, mortarGaps, parameterRows, openingMarkers) {
+        const markerShapes = (openingMarkers || []).map((m) => ({ points: m.points }));
+        const allShapes = stones.concat(mortarGaps || []).concat(markerShapes);
         const b = boundsForStones(allShapes);
         const pad = 180;
         const vbX = b.minX - pad;
@@ -1008,6 +1051,31 @@
         svg.setAttribute("viewBox", `${vbX} ${vbY} ${vbW} ${vbH}`);
         svg.setAttribute("role", "img");
         svg.setAttribute("aria-label", title);
+
+        (openingMarkers || []).forEach((m) => {
+          const poly = document.createElementNS(NS, "polygon");
+          poly.setAttribute("points", m.points.map((p) => `${p.x},${p.y}`).join(" "));
+          poly.setAttribute("fill", m.kind === "door" ? "#78a9ff" : "#79cf91");
+          poly.setAttribute("fill-opacity", "0.8");
+          poly.setAttribute("stroke", "#111");
+          poly.setAttribute("stroke-width", "3");
+          svg.appendChild(poly);
+
+          const cx = m.points.reduce((acc, p) => acc + p.x, 0) / m.points.length;
+          const cy = m.points.reduce((acc, p) => acc + p.y, 0) / m.points.length;
+
+          const txt = document.createElementNS(NS, "text");
+          txt.setAttribute("x", String(cx));
+          txt.setAttribute("y", String(cy));
+          txt.setAttribute("text-anchor", "middle");
+          txt.setAttribute("dominant-baseline", "middle");
+          txt.setAttribute("font-size", "62");
+          txt.setAttribute("font-family", "Arial, sans-serif");
+          txt.setAttribute("font-weight", "700");
+          txt.setAttribute("fill", "#111");
+          txt.textContent = m.label || (m.kind === "door" ? "Tür" : "Tor");
+          svg.appendChild(txt);
+        });
 
         const mortarByAfterStone = new Map();
         (mortarGaps || []).forEach((g) => {
@@ -1163,7 +1231,13 @@
           h2.textContent = `SVG ${rowResult.row}: Reihe ${rowResult.row}`;
           card.appendChild(h2);
 
-          const svg = createSvg(rowResult.stones, `Reihe ${rowResult.row}`, rowResult.mortarGaps, parameterRows);
+          const svg = createSvg(
+            rowResult.stones,
+            `Reihe ${rowResult.row}`,
+            rowResult.mortarGaps,
+            parameterRows,
+            rowResult.openingMarkers
+          );
           card.appendChild(svg);
 
           ui.svgLayers.appendChild(card);
@@ -1343,7 +1417,8 @@
           let nextStoneNo = 1;
           for (let rowNo = 1; rowNo <= input.rowCount; rowNo += 1) {
             const solved = solveRow(rowNo, input, openings, nextStoneNo, cutPrefMap);
-            rows.push({ row: rowNo, stones: solved.stones, mortarGaps: solved.mortarGaps });
+            const openingMarkers = openingMarkersForRow(input, openings, rowNo);
+            rows.push({ row: rowNo, stones: solved.stones, mortarGaps: solved.mortarGaps, openingMarkers });
             nextStoneNo = solved.nextStoneNo;
           }
 
