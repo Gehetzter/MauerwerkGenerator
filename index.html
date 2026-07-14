@@ -165,10 +165,10 @@
 
     <section class="grid" aria-label="Eingabeparameter">
       <label>Gebäudebreite (m)
-        <input id="buildingWidthM" type="number" step="0.01" value="7" min="1" />
+        <input id="buildingWidthM" type="number" step="0.01" value="6.99" min="1" />
       </label>
       <label>Gebäudelänge (m)
-        <input id="buildingLengthM" type="number" step="0.01" value="9" min="1" />
+        <input id="buildingLengthM" type="number" step="0.01" value="8.99" min="1" />
       </label>
       <label>Torbreite (m)
         <input id="gateWidthM" type="number" step="0.01" value="3.5" min="0" />
@@ -180,7 +180,7 @@
         <input id="doorGateGapCm" type="number" step="0.1" value="0" min="0" />
       </label>
       <label>Steinlänge (cm)
-        <input id="stoneLengthCm" type="number" step="0.1" value="36" min="1" />
+        <input id="stoneLengthCm" type="number" step="0.1" value="36.5" min="1" />
       </label>
       <label>Steinbreite (cm)
         <input id="stoneWidthCm" type="number" step="0.1" value="24" min="1" />
@@ -189,7 +189,7 @@
         <input id="rowCount" type="number" step="1" value="4" min="1" />
       </label>
       <label>Mörtelfugenbreite (mm)
-        <input id="jointWidthMm" type="number" step="0.1" value="0" min="0" />
+        <input id="jointWidthMm" type="number" step="0.1" value="10" min="0" />
       </label>
       <label>Minimale Schnittlänge (cm)
         <input id="minCutCm" type="number" step="0.1" value="9" min="1" />
@@ -465,7 +465,7 @@
 
       function openingMarkersForRow(input, openings, row) {
         const geom = wallGeometry("front", input);
-        const insets = wallInsetsForRow(row, "front", input.stoneWidth);
+        const insets = wallInsetsForRow(row, "front", input.stoneWidth, input.joint);
         const runStart = insets.start;
         const runEnd = geom.length - insets.end;
 
@@ -804,18 +804,19 @@
         return Math.min(map[wallName], stoneLen);
       }
 
-      function wallInsetsForRow(row, wallName, stoneWidth) {
+      function wallInsetsForRow(row, wallName, stoneWidth, joint) {
+        const j = Math.max(0, joint || 0);
         const oddRow = {
           front: { start: 0, end: 0 },
-          right: { start: stoneWidth, end: stoneWidth },
+          right: { start: stoneWidth + j, end: stoneWidth + j },
           back: { start: 0, end: 0 },
-          left: { start: stoneWidth, end: stoneWidth }
+          left: { start: stoneWidth + j, end: stoneWidth + j }
         };
 
         const evenRow = {
-          front: { start: stoneWidth, end: stoneWidth },
+          front: { start: stoneWidth + j, end: stoneWidth + j },
           right: { start: 0, end: 0 },
-          back: { start: stoneWidth, end: stoneWidth },
+          back: { start: stoneWidth + j, end: stoneWidth + j },
           left: { start: 0, end: 0 }
         };
 
@@ -893,7 +894,7 @@
 
         for (const wallName of walls) {
           const geom = wallGeometry(wallName, input);
-          const insets = wallInsetsForRow(row, wallName, input.stoneWidth);
+          const insets = wallInsetsForRow(row, wallName, input.stoneWidth, input.joint);
           const effectiveLen = geom.length - insets.start - insets.end;
           if (effectiveLen <= 0) {
             throw new Error("Die effektive Wandlänge ist <= 0. Gebäude-/Steinmaße prüfen.");
@@ -1021,6 +1022,7 @@
               throw new Error("Interner Längenfehler: Segmentlänge stimmt nicht.");
             }
           }
+
         }
 
         return { stones: allStones, mortarGaps, nextStoneNo: stoneNo };

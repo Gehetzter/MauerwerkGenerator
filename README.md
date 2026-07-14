@@ -1,166 +1,78 @@
-# Anforderungen: HTML-Anwendung zur Planung eines Mauerwerk-Eckverbands
+# Mauerwerk-Eckverband Planer
 
-## Allgemeines
-Es soll eine eigenständige HTML-Datei (index.html) erstellt werden, die ohne Installation oder Webserver direkt im Browser lauffähig ist.
+Standalone-HTML-Anwendung zur lokalen Planung eines rechteckigen Mauerwerks mit Tor- und Türöffnung.
 
-### Technische Anforderungen
-- Nur HTML, CSS und Plain JavaScript verwenden.
-- Keine externen Bibliotheken oder Frameworks.
-- Keine Abhängigkeiten von Internetdiensten.
-- Alle Berechnungen erfolgen lokal im Browser.
-- Die SVG-Ausgabe wird direkt in die Webseite eingebettet.
-- Kein PDF-Export erforderlich.
+## Technischer Stand
+- Eine Datei: `index.html`
+- Reines HTML/CSS/Plain JavaScript
+- Keine externen Bibliotheken
+- Keine Server- oder Cloud-Abhängigkeit
+- Alle Berechnungen laufen lokal im Browser
 
----
+## Aktuelle Eingaben (mit Defaultwerten)
 
-## Eingabewerte
-Folgende Eingabefelder sollen vorhanden sein:
-
-| Parameter | Standardwert |
+| Parameter | Default |
 |---|---|
-| Gebäudebreite | 7 m |
-| Gebäudelänge | 9 m |
-| Torbreite | 4 m |
+| Gebäudebreite | 6.99 m |
+| Gebäudelänge | 8.99 m |
+| Torbreite | 3.5 m |
 | Türbreite | 1 m |
-| Steinlänge | 36 cm |
+| Abstand Tür zu Tor | 0 cm |
+| Steinlänge | 36.5 cm |
 | Steinbreite | 24 cm |
-| Steinhöhe | 24 cm |
+| Anzahl Reihen | 4 |
 | Mörtelfugenbreite | 10 mm |
 | Minimale Schnittlänge | 9 cm |
 
-Zusätzlich soll ein Button **Verband berechnen** vorhanden sein.
+## Geometrie und Öffnungen
+- Rechteckiger Grundriss
+- Mauerdicke entspricht der Steinbreite
+- Tor liegt mittig in der Vorderwand
+- Tür liegt auf der linken Seite des Tors
+- Türposition wird über Abstand `Tür zu Tor` eingestellt
 
----
+## Verbandslogik
+- Berechnung für alle vier Außenwände
+- Berechnung über frei einstellbare Anzahl Reihen
+- Reihenweise alternierender Eckverband (ungerade/gerade Reihen)
+- Segmentweise Lösung zwischen Ecken und Öffnungen
+- Bevorzugung ganzer Steine an Segmenträndern, wenn geometrisch sinnvoll
 
-## Gebäude
-Es handelt sich um einen rechteckigen Grundriss.
-
-- Breite und Länge sind frei einstellbar.
-- Die Mauerdicke entspricht der Steinbreite.
-- Berechnet werden alle vier Außenwände.
-
----
-
-## Öffnungen
-### Tor
-- Das Tor befindet sich mittig in der Gebäudebreite.
-- Es liegt in der Vorderwand.
-
-### Tür
-- Die Tür befindet sich rechts neben dem Tor.
-- Sie wird mittig im verbleibenden Wandstück zwischen Tor und rechter Gebäudeecke angeordnet.
-
----
-
-## Verband
-Es soll ein klassischer Eckverband erzeugt werden.
-
-### Erste Reihe
-- Beginn mit einem ganzen Läuferstein.
-- Die angrenzende Wand beginnt mit einem um 90° gedrehten Binderstein.
-- Dadurch entsteht eine verzahnte Mauerecke.
-
-### Zweite Reihe
-- Die Eckausbildung wird spiegelbildlich zur ersten Reihe ausgeführt.
-- Der Verband setzt sich korrekt über alle vier Gebäudeecken fort.
-
----
-
-## Fugen
-Die eingestellte Mörtelfugenbreite ist bei allen Berechnungen zu berücksichtigen.
-
----
+## Fugen- und Schnittregeln
+- Normale Mörtelfuge wird in der Geometrie berücksichtigt
+- Minimale Schnittlänge wird eingehalten
+- Zusatz-Mörtelstücke sind erlaubt bis maximal 9 cm
+- Zusatz-Mörtel wird in der SVG als eigenes rotes Mörtelstück mit Länge dargestellt
+- Mörtelstücke werden in der Reihenfolge zwischen den Steinen gerendert
 
 ## Optimierung
-Der Verband soll automatisch optimiert werden.
+- Möglichst wenige Schnittsteine
+- Möglichst wenige ungünstige Schnittfolgen
+- Wiederkehrende Schnittmaße werden bevorzugt
+- Reststück-Verwendung wird analysiert
 
-### Ziele
-- Möglichst viele ganze Steine verwenden.
-- Möglichst wenige Schnittsteine erzeugen.
-- Keine Schnittstücke kürzer als die eingestellte Mindestlänge (Standard 9 cm).
-- Falls mehrere Lösungen möglich sind, diejenige mit den wenigsten Schnitten wählen.
-- Möglichst wiederkehrende Schnittmaße bevorzugen.
-
----
-
-## Berechnung
-Zu berechnen sind ausschließlich:
-- Erste Mauerschicht
-- Zweite Mauerschicht
-
-Die Berechnung umfasst:
-- Alle vier Außenwände
-- Sämtliche Gebäudeecken
-- Toröffnung
-- Türöffnung
-- Vollständigen Eckverband
-
----
+## Reststück-/Nummerierungslogik
+- Fortlaufende Nummerierung über alle Reihen
+- Wiederverwendete Reststücke erhalten keine eigene neue Nummer
+- Stattdessen wird die Ursprungsnummer angezeigt
+- Schnittsteinliste enthält Reihe, Wand, Schnitt, Rest und Wiederverwendungsinfo
 
 ## SVG-Ausgabe
-Nach der Berechnung sollen zwei SVG-Grafiken direkt auf der Webseite erscheinen.
+- Für jede Reihe wird eine eigene SVG-Karte erzeugt
+- Maßstäbliche Draufsicht
+- Ganze Steine: hellgrau
+- Schnittsteine: rot
+- Tor: grün markiert mit Label inkl. Breite
+- Tür: blau markiert mit Label inkl. Breite
+- Parameterblock in der Mitte jeder SVG (tabellarisch)
 
-### SVG 1
-Darstellung der ersten Mauerschicht.
+## Bedienfunktionen
+- `Verband berechnen`
+- `Alle SVG herunterladen`
+	- Exportiert jede Reihe als eigene SVG-Datei
+- `Drucken`
+	- Druckt alle erzeugten SVGs, jeweils eine SVG pro Seite
 
-### SVG 2
-Darstellung der zweiten Mauerschicht.
-
-Die Darstellung erfolgt maßstäblich als Draufsicht.
-
----
-
-## Darstellung der Steine
-Jeder Stein wird als eigenes SVG-Rechteck dargestellt.
-
-Für jeden Stein gilt:
-- Schwarze Umrandung
-- Hellgraue Füllung bei ganzen Steinen
-- Rote Füllung bei geschnittenen Steinen
-
----
-
-## Nummerierung
-Alle Steine werden fortlaufend nummeriert.
-
-Die Nummerierung beginnt bei Stein 1 und läuft über beide Reihen ohne Neustart weiter.
-
-Die Nummer wird mittig im Stein dargestellt.
-
----
-
-## Schnittsteine
-Geschnittene Steine werden:
-- Rot dargestellt
-- Zusätzlich mit ihrer tatsächlichen Länge in Zentimetern beschriftet
-
-Beispiel:
-- Stein 28
-- Schnittlänge 21 cm
-
----
-
-## Ausgabebereich
-Unterhalb der Eingabemaske werden angezeigt:
-1. SVG der ersten Reihe
-2. SVG der zweiten Reihe
-
-Die SVGs werden unmittelbar in die HTML-Seite eingebettet und bei jeder Neuberechnung vollständig aktualisiert.
-
----
-
-## Nicht erforderlich
-Folgende Funktionen sind ausdrücklich nicht erforderlich:
-- PDF-Export
-- CAD-Export
-- Externe Bibliotheken
-- Canvas
-- Anklickbare Steine
-- Datenbank
-- Server
-- Benutzerverwaltung
-
----
-
-## Ziel
-Die Anwendung soll automatisch einen technisch sinnvollen Mauerwerksplan für die ersten beiden Reihen eines rechteckigen Gebäudes mit Eckverband erzeugen, Tor und Tür berücksichtigen, den Verband optimieren und das Ergebnis als maßstäbliche SVG-Darstellung mit fortlaufend nummerierten Steinen und gekennzeichneten Schnittsteinen direkt im Browser anzeigen.
+## Hinweise
+- Der aktuelle Stand dokumentiert das implementierte Verhalten der Anwendung.
+- Bei Änderungen an der Geometrielogik (insbesondere Ecken/Fugen) sollte diese README mit aktualisiert werden.
